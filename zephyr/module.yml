@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# 把仓库根当作一个 Zephyr module：底座（lib/intercore）以 zephyr_library 的形式
+# 编译并被链接进镜像。应用侧通过 ZEPHYR_EXTRA_MODULES 引入（见 apps/node/CMakeLists.txt）。
+#
+# 为什么不在应用里 add_subdirectory + zephyr_library：Zephyr 只在 module/kernel
+# 模式下处理 zephyr_library；application 模式下 extensions.cmake 会告警并跳过链接。
+name: intercore
+
+build:
+  cmake: lib/intercore
+  kconfig: lib/intercore/Kconfig

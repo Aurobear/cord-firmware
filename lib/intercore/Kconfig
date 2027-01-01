@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# intercore 的 Kconfig。应用通过 `rsource` 引入（apps/node/Kconfig），
+# 这样 `make node` 的 zephyr.config 里能看到实际取值。
+
+menu "Intercore cross-core link"
+
+config IC_MAX_CHANNELS
+	int "Maximum number of RPMsg channel endpoints"
+	range 1 8
+	default 4
+	help
+	  Each channel owns one RPMsg endpoint plus a 512-byte transmit buffer,
+	  so this value directly sizes the static context array in link.c.
+	  Raise it together with the TCM budget check, not on its own.
+
+config IC_LOG_LEVEL
+	int "Intercore log level (0=off 1=err 2=wrn 3=inf 4=dbg)"
+	range 0 4
+	default 3
+	help
+	  Log level used by lib/intercore. The application may keep a different
+	  level for its own modules.
+
+endmenu

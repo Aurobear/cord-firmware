@@ -1,0 +1,4 @@
+# host 侧 clangd 用本机编译数据库（由 scripts/gen-clangdb.py 从容器产物转换而来）。
+# 不加这一行，clangd 对 Zephyr 源文件的诊断全是 "zephyr/kernel.h 找不到"，与代码无关。
+CompileFlags:
+  CompilationDatabase: build

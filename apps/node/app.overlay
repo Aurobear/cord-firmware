@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/ {
+	chosen {
+		zephyr,ipc_shm = &shmem;
+		zephyr,ipc_rsc_table = &rsc_table;
+		zephyr,ipc = &mbox_consumer;
+	};
+	/* Linux reserves the whole interval as four vrings and vdev0buffer. */
+	shmem: memory@88000000 {
+		compatible = "mmio-sram";
+		reg = <0x88000000 0x120000>;
+	};
+	rsc_table: memory@88220000 {
+		compatible = "mmio-sram";
+		reg = <0x88220000 0x1000>;
+	};
+	mbox_consumer: mbox-consumer {
+		compatible = "vnd,mbox-consumer";
+		/*
+		 * MU 寄存器 1。Linux 侧 fsl,imx95-mu 走 generic xlate（chan = type*4 + idx）：
+		 * <&mu7 0 1> → TR1，<&mu7 1 1> → RR1，对应这边的寄存器 1。
+		 * Zephyr 侧 #mbox-cells=<1>，所以这里直接写寄存器下标。
+		 */
+		mboxes = <&mu7 1>, <&mu7 1>;
+		mbox-names = "tx", "rx";
+	};
+};
+&mu7 {
+	status = "okay";
+};
+
+/*
+ * 看护用硬件：WDOG5 归 M7（mx95evk.cfg:418），超时经 FAULT_WDOG5 -> lm_reset(LM1)
+ * 只复位本域。计数时钟必须是 32 kHz LPO ÷ 256（imx93_wdt 变体 prescaler_enable），
+ * 因此这里用 fixed-clock，不能用 SCMI 总线时钟（会把 16 位 TOVAL 冲掉）。
+ */
+/ {
+	lpo32k: lpo32k {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <32000>;
+	};
+
+	wdog5: watchdog@424b0000 {
+		compatible = "nxp,wdog32";
+		reg = <0x424b0000 0x1000>;
+		interrupt-parent = <&nvic>;
+		interrupts = <79 0>;
+		clocks = <&lpo32k>;
+		clk-source = <1>;	/* LPO */
+		clk-divider = <256>;	/* 32 kHz / 256 = 125 Hz */
+		status = "okay";
+	};
+};
